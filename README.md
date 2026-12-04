@@ -21,9 +21,13 @@ printer enclosure is back to its pre-print level, so it is OK to open the door.
 | off | blinking | Air clearing | WAIT ~X min |
 | alternating | alternating | Sensor fault, never safe | SENSOR FAULT / RESTART GADGET |
 
-**Green rule** (all, continuously for 3 min): VOC Index ≤ baseline + 10 and < 150,
+**Green rule** (all, immediately, no hold time): VOC Index ≤ baseline + 10 and < 150,
 PM2.5 < 15 µg/m³ (WHO 2021), NOx Index < 20. All limits are in `stage1/config.yaml`.
 PM2.5 or NOx above the limit are shown in large font on the OLED.
+
+The OLED and dashboard call the VOC Index **"AIR" / "Air index (VOC)"**: a relative
+air-quality change indicator (100 = air at power-on, higher = worse), not a VOC
+concentration and not a standardised AQI.
 
 ## Dashboard (Stage 2)
 

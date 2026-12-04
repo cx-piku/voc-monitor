@@ -17,10 +17,11 @@ learned fresh every session; code and SQLite must survive sudden power loss.
 Dashboard (Stage 2) is also only used during such a session. No printer status checks.
 
 ## Green/red rule (decided: "baseline + hard limit")
-GREEN only if, continuously for 3 min: VOC Index <= baseline + 10 AND VOC Index < 150
+GREEN as soon as (no hold time, decided 2026-12-04): VOC Index <= baseline + 10 AND VOC Index < 150
 AND PM2.5 < 15 µg/m3 (WHO 2021 24 h guideline) AND NOx Index < 20 (1 = normal).
 Otherwise RED. Warm-up, learning and sensor fault are never green.
-OLED is monochrome: values over a limit are shown inverted ("HI"); live.py shows colours.
+Displayed as "AIR" (OLED) / "Air index (VOC)" (dashboard): relative, NOT an AQI.
+OLED is monochrome: PM2.5/NOx over a limit are shown zoomed (large font); live.py shows colours.
 SEN55 gives a VOC Index (relative), not TVOC in ppb/mg/m3; there is no datasheet
 "safe" value, so the rule compares against the pre-job air of the same session.
 
@@ -96,7 +97,7 @@ Work in small steps; test after each step before continuing.
   (job type: print / wash / cure). Freeze baseline. Red LED on.
 - CLEARING: VOC falling but above frozen baseline + 10. Red LED blinking.
   Estimate minutes left from exponential decay fit of last 5 min.
-- DONE: VOC <= frozen baseline + 10 continuously for 3 min → green LED,
+- DONE: VOC <= frozen baseline + 10 (clear_hold_s, now 0 = immediately) → green LED,
   log job (type, start, end, peak VOC, clear time), back to IDLE.
 - FAULT: sensor read error or no data for 10 s → LEDs alternate,
   OLED and dashboard show SENSOR FAULT. Never show green on fault.

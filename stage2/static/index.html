@@ -82,7 +82,7 @@
   <div class="banner" id="exhaust">⚠ Print / clearing in progress: keep the enclosure closed and the exhaust fan ON.</div>
 
   <div class="tiles">
-    <div class="tile" id="tVoc"><div class="label">VOC Index</div><div class="value" id="vVoc">--</div><div class="sub" id="sVoc"></div></div>
+    <div class="tile" id="tVoc"><div class="label">Air index (VOC)</div><div class="value" id="vVoc">--</div><div class="sub" id="sVoc"></div></div>
     <div class="tile" id="tPm"><div class="label">PM2.5</div><div class="value" id="vPm">--</div><div class="sub" id="sPm"></div></div>
     <div class="tile" id="tNox"><div class="label">NOx Index</div><div class="value" id="vNox">--</div><div class="sub" id="sNox"></div></div>
     <div class="tile"><div class="label">Temperature</div><div class="value" id="vT">--</div><div class="sub">inside enclosure</div></div>
@@ -90,10 +90,10 @@
   </div>
 
   <div class="card">
-    <h2 id="chartTitle">VOC Index – current session</h2>
+    <h2 id="chartTitle">Air index (VOC) – current session</h2>
     <canvas id="cVoc" height="260"></canvas>
     <div class="legend">
-      <span><i style="background:var(--voc)"></i>VOC Index</span>
+      <span><i style="background:var(--voc)"></i>Air index (VOC): 100 = air at power-on, higher = worse</span>
       <span><i style="background:var(--base)"></i>baseline (clean air)</span>
       <span><i style="background:var(--ok);opacity:.35;height:10px"></i>green zone (≤ baseline + <span id="lgClear">10</span>)</span>
       <span><i style="background:var(--bad)"></i>hard limit <span id="lgHard">150</span></span>
@@ -116,12 +116,12 @@
   <div class="grid2">
     <div class="card">
       <h2>Sessions <span class="muted">(click to view)</span> <button id="btnLive" style="float:right;display:none">back to live</button></h2>
-      <table><thead><tr><th>#</th><th>Start</th><th>Duration</th><th>Baseline</th><th>Peak VOC</th><th>Jobs</th></tr></thead>
+      <table><thead><tr><th>#</th><th>Start</th><th>Duration</th><th>Baseline</th><th>Peak air</th><th>Jobs</th></tr></thead>
         <tbody id="tbSessions"></tbody></table>
     </div>
     <div class="card">
       <h2>Jobs (print → air clean again)</h2>
-      <table><thead><tr><th>Start</th><th>Clean after</th><th>Baseline</th><th>Peak VOC</th></tr></thead>
+      <table><thead><tr><th>Start</th><th>Clean after</th><th>Baseline</th><th>Peak air</th></tr></thead>
         <tbody id="tbJobs"></tbody></table>
     </div>
   </div>
@@ -284,7 +284,7 @@ async function loadTables() {
 async function openSession(id) {
   viewSession = id; rows = []; lastTs = 0;
   $("btnLive").style.display = id === liveSession ? "none" : "inline-block";
-  $("chartTitle").textContent = id === liveSession ? "VOC Index – current session" : `VOC Index – session #${id}`;
+  $("chartTitle").textContent = id === liveSession ? "Air index (VOC) – current session" : `Air index (VOC) – session #${id}`;
   await loadSamples(); loadTables();
 }
 $("btnLive").onclick = () => openSession(liveSession);

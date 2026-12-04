@@ -31,7 +31,7 @@ rule:                         # "baseline + hard limit"
   job_delta: 20               # VOC > baseline + 20 ...
   job_hold_s: 30              # ... for 30 s  -> JOB (red)
   clear_delta: 10             # VOC <= baseline + 10 ...
-  clear_hold_s: 180           # ... continuously for 3 min -> OK TO OPEN (green)
+  clear_hold_s: 0             # ... no waiting: green as soon as all values are ok (was 180)
   hard_limit: 150             # never green at or above this VOC Index
   pm25_limit: 15              # µg/m3, WHO 2021 24 h guideline; at or above -> red
   nox_limit: 20               # NOx Index (1 = normal); at or above -> red

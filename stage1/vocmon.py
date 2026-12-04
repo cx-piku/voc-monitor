@@ -527,7 +527,7 @@ class Monitor:
             if self.clear_since is not None:     # values ok again, 3 min hold running
                 left = self.r["clear_hold_s"] - (self.now - self.clear_since)
                 return f"WAIT ~{max(1, math.ceil(left / 60))} min"
-            return "VOC HIGH - WAIT"
+            return "AIR HIGH - WAIT"
         return "JOB - KEEP CLOSED"
 
 
@@ -654,11 +654,11 @@ def main():
             big = ([f"PM2.5 {fmt(last.get('pm25'), 1)}"] if pm_high else []) + \
                   ([f"NOx {fmt(last.get('nox'))}"] if nox_high else [])
             oled.draw_zoom(mon.status_text(voc), big,
-                           f"VOC {fmt(voc)}  {fmt(last.get('temp'), 1)} C")
+                           f"AIR {fmt(voc)}  {fmt(last.get('temp'), 1)} C")
         else:
             oled.draw([
                 mon.status_text(voc),
-                f"VOC {fmt(voc)}  base {base}",
+                f"AIR {fmt(voc)}  base {base}",
                 f"PM2.5 {fmt(last.get('pm25'), 1)}  NOx {fmt(last.get('nox'))}",
                 f"{fmt(last.get('temp'), 1)} C   {fmt(last.get('rh'))} %RH",
                 f"{time.strftime('%H:%M')} {ip}",

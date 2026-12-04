@@ -27,8 +27,8 @@ def coloured(text, high, valid=True):
 
 
 def main():
-    print("VOC monitor - live view (Ctrl+C to quit)   green = ok, red = too high\n")
-    print(" time     status              VOC  base  peak  PM2.5  NOx   temp    RH   green  red")
+    print("VOC monitor - live view (Ctrl+C to quit)   AIR = air index (VOC), 100 = air at power-on; green = ok, red = too high\n")
+    print(" time     status              AIR  base  peak  PM2.5  NOx   temp    RH   green  red")
     last_ts = None
     while True:
         path = next((p for p in PATHS if os.path.exists(p)), None)
