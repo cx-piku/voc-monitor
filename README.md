@@ -5,6 +5,8 @@ printer enclosure is back to its pre-print level, so it is OK to open the door.
 
 > Rough estimate only, **not a certified safety device**. Keep using gloves and ventilation.
 
+New to embedded Linux? See [docs/LEARNING.md](docs/LEARNING.md) for diagrams and a glossary.
+
 ## How a session works
 
 1. Switch the gadget on in the **closed** enclosure, printer off. Wait ~7 min.
