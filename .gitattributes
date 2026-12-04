@@ -1,0 +1,3 @@
+# Keep Linux line endings: these files run on the Raspberry Pi
+* text=auto eol=lf
+*.png binary

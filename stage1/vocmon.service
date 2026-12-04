@@ -1,0 +1,26 @@
+# systemd unit for the VOC monitor (Stage 1).
+# Install:  sudo cp ~/vocmon/vocmon.service /etc/systemd/system/
+#           sudo systemctl daemon-reload && sudo systemctl enable --now vocmon
+[Unit]
+Description=VOC monitor for resin printer enclosure (Stage 1)
+# Start without waiting for WiFi: the monitor must work offline.
+After=local-fs.target
+
+[Service]
+Type=simple
+User=cx-mslavoc
+Group=cx-mslavoc
+SupplementaryGroups=i2c gpio
+WorkingDirectory=/home/cx-mslavoc/vocmon
+ExecStart=/home/cx-mslavoc/vocmon/.venv/bin/python /home/cx-mslavoc/vocmon/vocmon.py --config /home/cx-mslavoc/vocmon/config.yaml
+Environment=PYTHONUNBUFFERED=1
+# /run/vocmon: RAM folder for the crash-restart guard; kept across service
+# restarts, emptied at every power-on.
+RuntimeDirectory=vocmon
+RuntimeDirectoryPreserve=yes
+Restart=always
+RestartSec=5
+TimeoutStopSec=10
+
+[Install]
+WantedBy=multi-user.target

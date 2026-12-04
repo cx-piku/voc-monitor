@@ -1,0 +1,7 @@
+# Installed with apt (fast, prebuilt for ARMv6):
+#   sudo apt install -y python3-pil python3-flask python3-cbor2 python3-yaml python3-gpiozero python3-lgpio
+# venv: python3 -m venv --system-site-packages ~/vocmon/.venv
+# Installed with pip inside the venv:
+sensirion-i2c-driver==1.0.2
+sensirion-i2c-sen5x==0.1.1
+luma.oled==3.16.0

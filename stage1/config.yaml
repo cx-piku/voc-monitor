@@ -1,0 +1,52 @@
+# VOC monitor - Stage 1 settings. All times in seconds.
+# VOC values are Sensirion "VOC Index" points (1-500, ~100 = air at session start).
+
+sensor:
+  i2c_device: /dev/i2c-1
+  read_interval_s: 1          # read SEN55 every second
+  fault_timeout_s: 10         # no valid data this long -> SENSOR FAULT
+  reinit_interval_s: 5        # how often to retry the sensor while in FAULT
+  # Sensirion VOC algorithm tuning (set before each measurement start).
+  # gating_max_duration_minutes: how long the algorithm stops re-learning "normal"
+  # while VOC is high. Default 180 (3 h); 720 = 12 h so long prints are not
+  # gradually treated as normal air.
+  voc_tuning:
+    index_offset: 100
+    learning_time_offset_hours: 12
+    learning_time_gain_hours: 12
+    gating_max_duration_minutes: 720
+    std_initial: 50
+    gain_factor: 230
+
+session:
+  # After power-on the VOC Index ramps 1 -> ~100 over 2-3 min (measured). Learning
+  # starts only when it changes <= settle_delta within 60 s (or after settle_max_s).
+  settle_min_s: 90
+  settle_max_s: 360
+  settle_delta: 5
+  learn_s: 180                # then learn pre-job baseline for 3 min
+  learn_min_s: 60             # need at least this much data before early job detection
+
+rule:                         # "baseline + hard limit"
+  job_delta: 20               # VOC > baseline + 20 ...
+  job_hold_s: 30              # ... for 30 s  -> JOB (red)
+  clear_delta: 10             # VOC <= baseline + 10 ...
+  clear_hold_s: 180           # ... continuously for 3 min -> OK TO OPEN (green)
+  hard_limit: 150             # never green at or above this VOC Index
+  pm25_limit: 15              # µg/m3, WHO 2021 24 h guideline; at or above -> red
+  nox_limit: 20               # NOx Index (1 = normal); at or above -> red
+  decay_window_s: 300         # data used for the "WAIT ~X min" estimate
+
+leds:
+  green_gpio: 18
+  red_gpio: 23
+  breathe_max: 0.7            # warm-up: both LEDs breathe 0 -> 70 % brightness
+  breathe_period_s: 3.0       # one breath (dim -> bright -> dim) in seconds
+
+oled:
+  i2c_port: 3
+  address: 0x3C
+
+storage:
+  db_path: ~/vocmon/data/voc.db
+  average_s: 10               # store 10 s averages
