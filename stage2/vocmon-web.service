@@ -1,0 +1,21 @@
+# systemd unit for the VOC monitor dashboard (Stage 2, read-only, LAN only).
+# Install:  sudo cp ~/vocmon/web/vocmon-web.service /etc/systemd/system/
+#           sudo systemctl daemon-reload && sudo systemctl enable --now vocmon-web
+[Unit]
+Description=VOC monitor dashboard (Stage 2, read-only)
+After=network.target vocmon.service
+
+[Service]
+Type=simple
+User=cx-mslavoc
+Group=cx-mslavoc
+WorkingDirectory=/home/cx-mslavoc/vocmon/web
+ExecStart=/home/cx-mslavoc/vocmon/.venv/bin/python /home/cx-mslavoc/vocmon/web/dashboard.py --config /home/cx-mslavoc/vocmon/config.yaml --port 5000
+Environment=PYTHONUNBUFFERED=1
+# Stage 1 (the safety logic) always gets the CPU first
+Nice=10
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

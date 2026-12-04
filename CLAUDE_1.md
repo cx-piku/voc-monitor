@@ -114,6 +114,11 @@ Line 5: clock + Pi IP (small)
 Update ~1x per second.
 
 ### Dashboard (Stage 2, Flask, port 5000, LAN only)
+Implemented first as READ-ONLY (stage2/): reads /run/vocmon/live.json and the SQLite
+file opened with mode=ro; own canvas charts instead of Chart.js (no internet/CDN).
+"Start job" button and editable config are NOT built yet (they would change Stage 1).
+Deployed to ~/vocmon/web, unit vocmon-web.service (Nice=10).
+Original plan:
 Status badge, live VOC vs baseline chart, 24 h history (Chart.js), PM, temp/RH,
 job history table, editable config, "Start job" button,
 reminder "Keep exhaust ON" during JOB/CLEARING.

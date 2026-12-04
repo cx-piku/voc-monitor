@@ -25,6 +25,19 @@ printer enclosure is back to its pre-print level, so it is OK to open the door.
 PM2.5 < 15 µg/m³ (WHO 2021), NOx Index < 20. All limits are in `stage1/config.yaml`.
 PM2.5 or NOx above the limit are shown in large font on the OLED.
 
+## Dashboard (Stage 2)
+
+Open `http://<host>.local:5000` in a browser on the same network (office LAN only,
+no internet needed). Read-only: it never changes the monitor or its data.
+
+- Status badge + LED mirror, "keep exhaust ON" banner during a print/clearing
+- Tiles: VOC (with baseline/peak), PM2.5, NOx (red when above limit), temperature, humidity
+- Live VOC chart with baseline, green zone and hard limit; PM2.5 and temperature/humidity charts
+- Session list (click to view an older session) and job list (time until air was clean)
+
+Install: `stage2/dashboard.py` + `stage2/static/` → `~/vocmon/web/`, then the
+`vocmon-web.service` unit like Stage 1 (runs at lower CPU priority than Stage 1).
+
 ## Hardware
 
 - Raspberry Pi Zero W v1.1, Raspberry Pi OS Lite 32-bit

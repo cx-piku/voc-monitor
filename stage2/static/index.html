@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VOC Monitor</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --text: #1d2330; --muted: #6b7280; --line: #e3e6ea;
+    --ok: #1f9d55; --bad: #d64545; --warn: #c98a00; --fault: #8e44ad; --off: #8a919c;
+    --voc: #2f6fd6; --base: #6b7280; --pm: #c2410c;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #12151b; --card: #1b2029; --text: #e6e9ee; --muted: #9aa3af; --line: #2c333f;
+            --voc: #6ea0ff; --base: #9aa3af; --pm: #fb923c; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+         background: var(--bg); color: var(--text); }
+  main { max-width: 1100px; margin: 0 auto; padding: 16px; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  h1 { font-size: 20px; margin: 0; }
+  h2 { font-size: 15px; margin: 0 0 10px; color: var(--muted); font-weight: 600; }
+  .muted { color: var(--muted); font-size: 13px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 14px; margin-top: 14px; }
+  .status { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .badge { font-size: 26px; font-weight: 700; padding: 10px 18px; border-radius: 10px; color: #fff;
+           background: var(--off); letter-spacing: .3px; }
+  .badge.ok { background: var(--ok); } .badge.bad { background: var(--bad); }
+  .badge.warn { background: var(--warn); } .badge.fault { background: var(--fault); }
+  .leds { display: flex; gap: 14px; align-items: center; }
+  .led { width: 22px; height: 22px; border-radius: 50%; background: #444b; display: inline-block; vertical-align: middle; }
+  .led.g.on { background: #22c55e; box-shadow: 0 0 10px #22c55e; }
+  .led.r.on { background: #ef4444; box-shadow: 0 0 10px #ef4444; }
+  .led.blink { animation: blink 1s steps(1) infinite; }
+  .led.breathe { animation: breathe 3s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: .15; } }
+  @keyframes breathe { 0%,100% { opacity: .1; } 50% { opacity: .75; } }
+  .banner { display: none; margin-top: 14px; padding: 10px 14px; border-radius: 10px; font-weight: 600;
+            background: #fff4d6; color: #7a5200; border: 1px solid #f0d58a; }
+  @media (prefers-color-scheme: dark) { .banner { background: #3a2f10; color: #f5d27a; border-color: #6b5520; } }
+  .tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-top: 14px; }
+  .tile { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px;
+          border-left: 5px solid var(--line); }
+  .tile.ok { border-left-color: var(--ok); } .tile.bad { border-left-color: var(--bad); }
+  .tile .label { color: var(--muted); font-size: 13px; }
+  .tile .value { font-size: 30px; font-weight: 700; font-variant-numeric: tabular-nums; }
+  .tile .value small { font-size: 14px; font-weight: 500; color: var(--muted); }
+  .tile.bad .value { color: var(--bad); }
+  .tile .sub { color: var(--muted); font-size: 12px; }
+  canvas { width: 100%; display: block; }
+  .legend { display: flex; gap: 16px; flex-wrap: wrap; font-size: 13px; color: var(--muted); margin-top: 6px; }
+  .legend i { display: inline-block; width: 18px; height: 3px; vertical-align: middle; margin-right: 6px; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; font-variant-numeric: tabular-nums; }
+  th, td { text-align: left; padding: 7px 8px; border-bottom: 1px solid var(--line); }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  tbody tr.click { cursor: pointer; } tbody tr.click:hover { background: color-mix(in srgb, var(--voc) 8%, transparent); }
+  tbody tr.sel { background: color-mix(in srgb, var(--voc) 14%, transparent); }
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 760px) { .grid2 { grid-template-columns: 1fr; } .badge { font-size: 22px; } }
+  footer { margin: 18px 0 8px; color: var(--muted); font-size: 12px; text-align: center; }
+  button { font: inherit; padding: 4px 10px; border-radius: 6px; border: 1px solid var(--line);
+           background: var(--card); color: var(--text); cursor: pointer; }
+</style>
+</head>
+<body>
+<main>
+  <header>
+    <h1>VOC Monitor · resin printer enclosure</h1>
+    <span class="muted" id="updated">connecting…</span>
+  </header>
+
+  <div class="card status">
+    <div class="badge" id="badge">…</div>
+    <div class="leds">
+      <span><span class="led g" id="ledG"></span> green</span>
+      <span><span class="led r" id="ledR"></span> red</span>
+    </div>
+    <div class="muted" id="stateLine"></div>
+  </div>
+
+  <div class="banner" id="exhaust">⚠ Print / clearing in progress: keep the enclosure closed and the exhaust fan ON.</div>
+
+  <div class="tiles">
+    <div class="tile" id="tVoc"><div class="label">VOC Index</div><div class="value" id="vVoc">--</div><div class="sub" id="sVoc"></div></div>
+    <div class="tile" id="tPm"><div class="label">PM2.5</div><div class="value" id="vPm">--</div><div class="sub" id="sPm"></div></div>
+    <div class="tile" id="tNox"><div class="label">NOx Index</div><div class="value" id="vNox">--</div><div class="sub" id="sNox"></div></div>
+    <div class="tile"><div class="label">Temperature</div><div class="value" id="vT">--</div><div class="sub">inside enclosure</div></div>
+    <div class="tile"><div class="label">Humidity</div><div class="value" id="vRh">--</div><div class="sub">relative</div></div>
+  </div>
+
+  <div class="card">
+    <h2 id="chartTitle">VOC Index – current session</h2>
+    <canvas id="cVoc" height="260"></canvas>
+    <div class="legend">
+      <span><i style="background:var(--voc)"></i>VOC Index</span>
+      <span><i style="background:var(--base)"></i>baseline (clean air)</span>
+      <span><i style="background:var(--ok);opacity:.35;height:10px"></i>green zone (≤ baseline + <span id="lgClear">10</span>)</span>
+      <span><i style="background:var(--bad)"></i>hard limit <span id="lgHard">150</span></span>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>PM2.5 (µg/m³)</h2>
+      <canvas id="cPm" height="150"></canvas>
+      <div class="legend"><span><i style="background:var(--pm)"></i>PM2.5</span><span><i style="background:var(--bad)"></i>limit <span id="lgPm">15</span></span></div>
+    </div>
+    <div class="card">
+      <h2>Temperature (°C) &amp; humidity (%)</h2>
+      <canvas id="cTh" height="150"></canvas>
+      <div class="legend"><span><i style="background:var(--pm)"></i>temperature</span><span><i style="background:var(--voc)"></i>humidity</span></div>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="card">
+      <h2>Sessions <span class="muted">(click to view)</span> <button id="btnLive" style="float:right;display:none">back to live</button></h2>
+      <table><thead><tr><th>#</th><th>Start</th><th>Duration</th><th>Baseline</th><th>Peak VOC</th><th>Jobs</th></tr></thead>
+        <tbody id="tbSessions"></tbody></table>
+    </div>
+    <div class="card">
+      <h2>Jobs (print → air clean again)</h2>
+      <table><thead><tr><th>Start</th><th>Clean after</th><th>Baseline</th><th>Peak VOC</th></tr></thead>
+        <tbody id="tbJobs"></tbody></table>
+    </div>
+  </div>
+
+  <footer>Read-only view of the gadget · office network only · rough estimate, not a certified safety device</footer>
+</main>
+
+<script>
+const $ = id => document.getElementById(id);
+const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const fmt = (v, d = 0) => v === null || v === undefined || Number.isNaN(v) ? "--" : Number(v).toFixed(d);
+const hhmm = ts => new Date(ts * 1000).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+const dt = ts => new Date(ts * 1000).toLocaleString([], { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+const mins = s => s >= 3600 ? `${Math.floor(s / 3600)} h ${Math.round(s % 3600 / 60)} min` : `${Math.round(s / 60)} min`;
+
+let cfg = { clear_delta: 10, hard_limit: 150, pm25_limit: 15, nox_limit: 20 };
+let rows = [], viewSession = null, liveSession = null, lastTs = 0, liveData = null;
+
+// ---------- tiny canvas line chart (no external libraries) ----------
+function chart(canvas, series, opt = {}) {
+  const dpr = window.devicePixelRatio || 1, w = canvas.clientWidth, h = canvas.height / (canvas._dpr || 1);
+  canvas._dpr = dpr; canvas.width = w * dpr; canvas.height = h * dpr;
+  const g = canvas.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+  const L = 40, R = 10, T = 8, B = 22, pw = w - L - R, ph = h - T - B;
+  const pts = series.flatMap(s => s.data.filter(p => p[1] !== null));
+  g.font = "11px system-ui"; g.fillStyle = css("--muted");
+  if (pts.length < 2) { g.fillText("no data yet", L + 8, T + 20); return; }
+  let x0 = Math.min(...pts.map(p => p[0])), x1 = Math.max(...pts.map(p => p[0]));
+  let ys = pts.map(p => p[1]).concat(opt.extraY || []);
+  let y0 = Math.min(...ys), y1 = Math.max(...ys);
+  if (opt.yMin !== undefined) y0 = Math.min(y0, opt.yMin);
+  const pad = (y1 - y0) * 0.08 || 5; y0 = Math.max(opt.floor ?? -Infinity, y0 - pad); y1 += pad;
+  if (x1 === x0) x1 = x0 + 60;
+  const X = x => L + (x - x0) / (x1 - x0) * pw, Y = y => T + ph - (y - y0) / (y1 - y0) * ph;
+  // bands (e.g. green zone)
+  for (const b of opt.bands || []) {
+    g.fillStyle = b.color; g.globalAlpha = b.alpha ?? .15;
+    g.fillRect(L, Y(Math.min(b.to, y1)), pw, Y(Math.max(b.from, y0)) - Y(Math.min(b.to, y1)));
+    g.globalAlpha = 1;
+  }
+  // grid + y labels
+  g.strokeStyle = css("--line"); g.lineWidth = 1; g.fillStyle = css("--muted");
+  for (let i = 0; i <= 4; i++) {
+    const v = y0 + (y1 - y0) * i / 4, y = Y(v);
+    g.beginPath(); g.moveTo(L, y); g.lineTo(L + pw, y); g.stroke();
+    g.fillText(v.toFixed(v < 10 ? 1 : 0), 4, y + 4);
+  }
+  // x labels
+  const n = Math.min(6, Math.max(2, Math.floor(pw / 90)));
+  for (let i = 0; i <= n; i++) { const t = x0 + (x1 - x0) * i / n; g.fillText(hhmm(t), X(t) - 14, h - 6); }
+  // horizontal limit lines
+  for (const l of opt.lines || []) {
+    if (l.y < y0 || l.y > y1) continue;
+    g.strokeStyle = l.color; g.setLineDash(l.dash || [6, 4]); g.lineWidth = 1.5;
+    g.beginPath(); g.moveTo(L, Y(l.y)); g.lineTo(L + pw, Y(l.y)); g.stroke(); g.setLineDash([]);
+  }
+  // series
+  for (const s of series) {
+    g.strokeStyle = s.color; g.lineWidth = s.width || 2; g.setLineDash(s.dash || []);
+    g.beginPath(); let pen = false;
+    for (const [x, y] of s.data) {
+      if (y === null) { pen = false; continue; }
+      pen ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y)); pen = true;
+    }
+    g.stroke(); g.setLineDash([]);
+  }
+}
+
+function drawCharts() {
+  const r = rows.slice();
+  const live = viewSession === liveSession && liveData && liveData.ts ? liveData : null;
+  if (live && live.voc != null && (!r.length || live.ts > r[r.length - 1][0]))
+    r.push([live.ts, live.state, live.baseline, live.voc, live.nox, live.pm25, live.temp, live.rh]);
+  const base = [...r].reverse().find(x => x[2] !== null)?.[2] ?? null;
+  const voc = r.map(x => [x[0], x[3]]);
+  chart($("cVoc"), [
+    ...(base !== null ? [{ data: r.map(x => [x[0], x[2]]), color: css("--base"), dash: [6, 4], width: 1.5 }] : []),
+    { data: voc, color: css("--voc"), width: 2.2 },
+  ], {
+    floor: 0,
+    bands: base !== null ? [{ from: 0, to: base + cfg.clear_delta, color: css("--ok") }] : [],
+    lines: [{ y: cfg.hard_limit, color: css("--bad") }],
+    extraY: base !== null ? [base + cfg.clear_delta + 5] : [],
+  });
+  chart($("cPm"), [{ data: r.map(x => [x[0], x[5]]), color: css("--pm") }],
+        { floor: 0, yMin: 0, lines: [{ y: cfg.pm25_limit, color: css("--bad") }], extraY: [cfg.pm25_limit + 2] });
+  chart($("cTh"), [{ data: r.map(x => [x[0], x[6]]), color: css("--pm") },
+                   { data: r.map(x => [x[0], x[7]]), color: css("--voc") }], {});
+}
+
+// ---------- live status ----------
+function setLed(el, mode) {
+  el.className = "led " + el.className.split(" ")[1];
+  if (mode === "on") el.classList.add("on");
+  else if (mode === "blink") el.classList.add("on", "blink");
+  else if (mode === "breathe") el.classList.add("on", "breathe");
+  else if (mode === "alt") el.classList.add("on", "blink");
+}
+
+function tile(id, valId, subId, value, unit, high, sub) {
+  $(valId).innerHTML = value + (unit ? ` <small>${unit}</small>` : "");
+  $(subId).textContent = sub;
+  $(id).className = "tile " + (value === "--" ? "" : high ? "bad" : "ok");
+}
+
+async function pollLive() {
+  try {
+    const d = await (await fetch("/api/live")).json();
+    liveData = d;
+    const leds = d.leds || ["off", "off"], high = d.high || [];
+    const stale = d.age_s !== undefined && d.age_s > 5;
+    const b = $("badge");
+    b.textContent = stale ? "NO UPDATE" : d.status;
+    b.className = "badge " + (stale || d.state === "FAULT" || d.state === "OFFLINE" ? "fault"
+      : leds[0] === "on" ? "ok" : (leds[1] === "on" || leds[1] === "blink") ? "bad" : "warn");
+    setLed($("ledG"), leds[0]); setLed($("ledR"), leds[1]);
+    $("stateLine").textContent = d.state === "OFFLINE" ? "The monitor service is not running."
+      : `state ${d.state}` + (d.wait_min != null ? ` · estimated wait ~${Math.ceil(d.wait_min)} min` : "");
+    $("exhaust").style.display = (d.state === "JOB" || d.state === "CLEARING") ? "block" : "none";
+    const warm = d.state === "WARMUP";
+    tile("tVoc", "vVoc", "sVoc", warm ? "--" : fmt(d.voc), "", high.includes("voc"),
+         d.baseline != null ? `baseline ${fmt(d.baseline)}` + (d.peak != null ? ` · peak ${fmt(d.peak)}` : "") : "learning baseline…");
+    tile("tPm", "vPm", "sPm", fmt(d.pm25, 1), "µg/m³", high.includes("pm25"), `limit ${cfg.pm25_limit}`);
+    tile("tNox", "vNox", "sNox", warm && !d.nox ? "--" : fmt(d.nox), "", high.includes("nox"), `limit ${cfg.nox_limit} (1 = normal)`);
+    $("vT").innerHTML = fmt(d.temp, 1) + " <small>°C</small>";
+    $("vRh").innerHTML = fmt(d.rh, 0) + " <small>%</small>";
+    $("updated").textContent = d.ts ? `updated ${new Date(d.ts * 1000).toLocaleTimeString()}` : "monitor offline";
+    if (d.session && d.session !== liveSession) {           // new power-on session started
+      const follow = viewSession === null || viewSession === liveSession;
+      liveSession = d.session;
+      if (follow) { viewSession = liveSession; rows = []; lastTs = 0; await loadSamples(); loadTables(); }
+    }
+    if (viewSession === liveSession) drawCharts();
+  } catch (e) {
+    $("badge").textContent = "DASHBOARD OFFLINE"; $("badge").className = "badge fault";
+    $("updated").textContent = "cannot reach the Pi";
+  }
+}
+
+async function loadSamples() {
+  if (viewSession === null) return;
+  const d = await (await fetch(`/api/samples?session=${viewSession}&since=${lastTs}`)).json();
+  if (d.rows.length) { rows = rows.concat(d.rows); lastTs = rows[rows.length - 1][0]; }
+  drawCharts();
+}
+
+async function loadTables() {
+  const [ss, jj] = await Promise.all([fetch("/api/sessions").then(r => r.json()), fetch("/api/jobs").then(r => r.json())]);
+  $("tbSessions").innerHTML = ss.map(s => `<tr class="click${s.id === viewSession ? " sel" : ""}" data-id="${s.id}">
+      <td>${s.id}</td><td>${dt(s.start)}</td><td>${s.end ? mins(s.end - s.start) : "--"}</td>
+      <td>${fmt(s.baseline)}</td><td>${fmt(s.peak_voc)}</td><td>${s.jobs}</td></tr>`).join("")
+    || `<tr><td colspan="6" class="muted">no sessions yet</td></tr>`;
+  $("tbJobs").innerHTML = jj.map(j => `<tr><td>${dt(j.start)}</td><td>${mins(j.clear_s)}</td>
+      <td>${fmt(j.baseline)}</td><td>${fmt(j.peak_voc)}</td></tr>`).join("")
+    || `<tr><td colspan="4" class="muted">no finished jobs yet</td></tr>`;
+  for (const tr of $("tbSessions").querySelectorAll("tr.click"))
+    tr.onclick = () => openSession(Number(tr.dataset.id));
+}
+
+async function openSession(id) {
+  viewSession = id; rows = []; lastTs = 0;
+  $("btnLive").style.display = id === liveSession ? "none" : "inline-block";
+  $("chartTitle").textContent = id === liveSession ? "VOC Index – current session" : `VOC Index – session #${id}`;
+  await loadSamples(); loadTables();
+}
+$("btnLive").onclick = () => openSession(liveSession);
+
+(async function start() {
+  try { cfg = await (await fetch("/api/config")).json(); } catch (e) {}
+  $("lgClear").textContent = cfg.clear_delta; $("lgHard").textContent = cfg.hard_limit; $("lgPm").textContent = cfg.pm25_limit;
+  await pollLive();
+  if (viewSession === null) { viewSession = liveSession; await loadSamples(); }
+  loadTables();
+  setInterval(pollLive, 2000);
+  setInterval(() => { if (viewSession === liveSession) loadSamples(); }, 10000);
+  setInterval(loadTables, 30000);
+  window.addEventListener("resize", drawCharts);
+})();
+</script>
+</body>
+</html>
